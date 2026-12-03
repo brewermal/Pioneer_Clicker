@@ -2,6 +2,7 @@
 # Click image to earn points. Click the logo to upgrade your points per click.
 
 import os
+import random
 import pygame
 
 # === SETUP ===
@@ -17,24 +18,39 @@ font = pygame.font.Font(None, 48)                  # Default font, size 48, used
 clock = pygame.time.Clock()                        # Controls how fast the game loop runs
 
 # Load the two images the game needs.
-click_img = pygame.image.load("cookie.png")
-logo_img = pygame.image.load("Store.png")
+click_img = pygame.image.load("Ornaments.png")
+click_img = pygame.transform.smoothscale(click_img, (300, 340))
+logo_img = pygame.image.load("decorated-christmas-tree.png")
+logo_img = pygame.transform.smoothscale(logo_img, (140, 140))
+cookie_img = pygame.image.load("cookie.png")
+cookie_img = pygame.transform.smoothscale(cookie_img, (50, 50))
 
 # A "rect" is a rectangle that holds the position and size of an image.
 # We use rects to know where to draw images and to detect mouse clicks.
 click_rect = click_img.get_rect(topleft=(150, 30))   # Pete sits near the top of the window
 logo_rect = logo_img.get_rect(topleft=(180, 540))    # Logo sits below the text
+cookie_rect = cookie_img.get_rect()
 
 # === GAME VARIABLES ===
 score = 0     # How many points the player has earned
 ppc = 1       # Points Per Click, how much each click of Pete is worth
 cost = 100    # How much the next upgrade costs
+click_count = 0
+cookie_visible = False
+cookie_enabled = True
+next_cookie_time = pygame.time.get_ticks() + random.randint(3000, 8000)
 
 # === MAIN GAME LOOP ===
 # This loop runs over and over until the player closes the window.
 # Each pass through the loop is called a "frame".
 running = True
 while running:
+    if cookie_enabled and not cookie_visible and pygame.time.get_ticks() >= next_cookie_time:
+        cookie_rect.topleft = (
+            random.randint(0, screen.get_width() - cookie_rect.width),
+            random.randint(0, screen.get_height() - cookie_rect.height),
+        )
+        cookie_visible = True
 
     # --- Handle events (clicks, keys, closing the window) ---
     for event in pygame.event.get():
@@ -42,13 +58,14 @@ while running:
             running = False                        # Player clicked the X to close the window
 
         if event.type == pygame.MOUSEBUTTONDOWN:
-            # Did the player click on Pete?
-            # collidepoint checks if the mouse position is inside the rect.
-            if click_rect.collidepoint(event.pos):
+            if cookie_visible and cookie_rect.collidepoint(event.pos):
+                score = 0
+                cookie_visible = False
+                next_cookie_time = pygame.time.get_ticks() + random.randint(3000, 8000)
+            elif click_rect.collidepoint(event.pos):
                 score = score + ppc                # Reward the player with ppc points
-
-            # Did the player click on the logo AND have enough score to afford it?
-            if logo_rect.collidepoint(event.pos) and score >= cost:
+                click_count += 1
+            elif logo_rect.collidepoint(event.pos) and score >= cost:
                 score = score - cost               # Pay the cost
                 ppc = ppc + 1                      # Each click is now worth one more point
                 cost = int(cost * 1.5)             # Next upgrade costs 50 percent more
@@ -59,6 +76,8 @@ while running:
 
     # blit means "paste this image onto the screen at this position".
     screen.blit(click_img, click_rect)
+    if cookie_visible:
+        screen.blit(cookie_img, cookie_rect)
 
     # font.render turns a string into a text image. Then we blit it onto the screen.
     # The True means "smooth the edges". (0, 0, 0) is black.
